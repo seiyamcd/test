@@ -8,7 +8,7 @@ import conversations from "./routes/conversations.js";
 
 const app = new Hono();
 
-// CORS middleware
+// CORSミドルウェア
 app.use(
   "/api/*",
   cors({
@@ -18,11 +18,11 @@ app.use(
   })
 );
 
-// Routes
+// ルート
 app.route("/api/v1/chat", chat);
 app.route("/api/v1/conversations", conversations);
 
-// Health check
+// ヘルスチェック
 app.get("/health", (c) => c.json({ status: "ok" }));
 
 const port = Number(process.env.PORT) || 8080;

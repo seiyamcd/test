@@ -15,7 +15,7 @@ interface Message {
   content: string;
 }
 
-// POST /api/v1/chat - Send message and get streaming response
+// POST /api/v1/chat - メッセージを送信してストリーミングレスポンスを取得
 chat.post("/", async (c) => {
   const { conversationId, message } = await c.req.json<{
     conversationId: string | null;
@@ -25,7 +25,7 @@ chat.post("/", async (c) => {
   let convId = conversationId;
 
   try {
-    // Get existing messages if conversationId exists
+    // conversationIdが存在する場合は既存のメッセージを取得
     let messages: Message[] = [];
 
     if (convId) {
@@ -38,7 +38,7 @@ chat.post("/", async (c) => {
         content: row.content,
       }));
     } else {
-      // Create new conversation
+      // 新しい会話を作成
       convId = crypto.randomUUID();
       const title = message.slice(0, 50) + (message.length > 50 ? "..." : "");
       await pool.execute<ResultSetHeader>(
@@ -47,19 +47,19 @@ chat.post("/", async (c) => {
       );
     }
 
-    // Add user message to DB
+    // ユーザーメッセージをDBに保存
     const userMsgId = crypto.randomUUID();
     await pool.execute<ResultSetHeader>(
       "INSERT INTO messages (id, conversation_id, role, content) VALUES (?, ?, ?, ?)",
       [userMsgId, convId, "user", message]
     );
 
-    // Add user message to context
+    // ユーザーメッセージをコンテキストに追加
     messages.push({ role: "user", content: message });
 
-    // Stream response
+    // ストリーミングレスポンス
     return streamSSE(c, async (stream) => {
-      // Send conversation ID first
+      // 最初にconversationIDを送信
       await stream.writeSSE({
         data: JSON.stringify({ type: "conversationId", conversationId: convId }),
       });
@@ -82,7 +82,7 @@ chat.post("/", async (c) => {
         }
       }
 
-      // Save assistant message to DB
+      // アシスタントのメッセージをDBに保存
       const assistantMsgId = crypto.randomUUID();
       await pool.execute<ResultSetHeader>(
         "INSERT INTO messages (id, conversation_id, role, content) VALUES (?, ?, ?, ?)",
@@ -94,8 +94,8 @@ chat.post("/", async (c) => {
       });
     });
   } catch (error) {
-    console.error("Chat error:", error);
-    return c.json({ error: "Failed to process chat" }, 500);
+    console.error("チャットエラー:", error);
+    return c.json({ error: "チャットの処理に失敗しました" }, 500);
   }
 });
 
